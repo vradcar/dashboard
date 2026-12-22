@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Job dashboard</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<form id="setup" hidden>
+  <h1>Job dashboard</h1>
+  <p>Your jobs are kept in a private GitHub repo. Enter the repo and a token that can read it. Both stay in this browser.</p>
+  <label>Private repo <input id="repo" required placeholder="owner/repo" pattern="[A-Za-z0-9_.\-]+/[A-Za-z0-9_.\-]+" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+  <label>Token <input id="token" type="password" required placeholder="github_pat_..." autocomplete="off"></label>
+  <p id="setuperr" class="bad" role="alert"></p>
+  <button class="main">Open dashboard</button>
+  <details><summary>How to make the token</summary>
+    <ol><li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">GitHub's new token page</a>.</li>
+      <li>Set an expiration date, such as 90 days.</li>
+      <li>Under Repository access, pick "Only select repositories" and choose just the private repo.</li>
+      <li>Under Permissions, set Issues to "Read and write" and Contents to "Read-only".</li>
+      <li>Generate it, copy it, and paste it here. Use only devices that are yours.</li></ol></details>
+</form>
+<div id="app" hidden>
+<nav id="tabs"></nav>
+<div id="filters">
+  <input id="q" type="search" placeholder="Search title, company or place; -word leaves it out" title="Example: data -senior &quot;new york&quot;" aria-label="Search">
+  <select id="fit" aria-label="Fit"><option value="">Any fit</option><option value="80">Fit 80%+</option><option value="70">Fit 70%+</option><option value="60">Fit 60%+</option><option value="50">Fit 50%+</option><option value="none">Not scored yet</option></select>
+  <select id="sort" aria-label="Sort"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="score">Best fit first</option><option value="pay">Highest pay first</option><option value="company">Company A-Z</option></select>
+  <button id="more" aria-expanded="false" aria-controls="panel">Filters</button>
+  <button id="clear" hidden>Clear</button>
+  <div id="panel" hidden>
+    <fieldset id="role"><legend>Role</legend></fieldset>
+    <fieldset id="level"><legend>Level</legend></fieldset>
+    <div class="row">
+      <label>Place <select id="place"><option value="">Anywhere in the US</option><option value="remote">Remote</option></select></label>
+      <label><input type="checkbox" id="orremote"> or remote</label>
+      <label>Pays at least <select id="pay"><option value="">Any pay</option><option value="80">$80K</option><option value="100">$100K</option><option value="120">$120K</option><option value="150">$150K</option><option value="180">$180K</option></select></label>
+      <label><input type="checkbox" id="nopay" checked> Include jobs that don't list pay</label>
+      <label>Asks for <select id="years"><option value="">Any experience</option><option value="2">2 years or less</option><option value="3">3 years or less</option><option value="4">4 years or less</option><option value="5">5 years or less</option></select></label>
+      <label>Posted <select id="days"><option value="">Any date</option><option value="1">Last day</option><option value="3">Last 3 days</option><option value="7">Last week</option><option value="30">Last month</option></select></label>
+      <label>Apply by <select id="ats"><option value="">Any form</option></select></label>
+      <label><input type="checkbox" id="newco"> Hide companies I applied to</label>
+      <label><input type="checkbox" id="once"> Show repeated postings once</label>
+    </div>
+  </div>
+</div>
+<div id="cofilters" hidden>
+  <input id="coq" type="search" placeholder="Search companies" aria-label="Search companies">
+  <select id="cohow" aria-label="Career site"><option value="">Any career site</option></select>
+  <label><input type="checkbox" id="coroles" checked> Only with recent openings in my fields</label>
+  <label><input type="checkbox" id="codone" checked> Hide checked in the last week</label>
+</div>
+<main><div id="list"></div><div id="job" tabindex="-1"></div></main>
+<section id="companies" hidden></section>
+</div>
+<div id="toast" role="status"></div>
+<script src="store.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
