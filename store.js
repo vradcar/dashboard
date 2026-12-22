@@ -130,6 +130,7 @@ const inTab = {
   applied: (j) => TAB_OF(j) === "applied", hidden: (j) => TAB_OF(j) === "hidden" };
 const isLong = (j) => (info.long || []).includes(j.ats);
 const isRemote = (j) => j.remote || /remote/i.test(j.location || "");
+const filed = (x, kind) => !!x.h1b && (kind !== "ours" || x.h1b[1] > 0);       // h1b: [filings, in my fields, for new hires]
 const pct = (j) => (j.score == null ? null : Math.round(j.score * 100));
 const SORT = {
   newest: (a, b) => (b.posted || "").localeCompare(a.posted || ""), oldest: (a, b) => (a.posted || "9").localeCompare(b.posted || "9"),
@@ -152,6 +153,7 @@ function wanted(f, tab) {
     if (f.place === "remote" ? !isRemote(j) : f.place && !((j.states || []).includes(f.place) || (f.orremote && isRemote(j)))) return false;
     if (f.pay && !(j.pay_max ? j.pay_max >= f.pay * 1000 : f.nopay)) return false;
     if (f.years && (j.years || 0) > +f.years) return false;
+    if (f.h1b && (j.nospon || !filed(j, f.h1b))) return false;
     return !(applied && applied.has(j.company.toLowerCase()));
   }).sort(SORT[f.sort] || SORT.newest);
   if (["tailored", "applied"].includes(tab) && (f.sort || "newest") === "newest") list.sort((a, b) => (b.issue || 0) - (a.issue || 0));
@@ -226,6 +228,7 @@ const api = {
     return { name: path.split("/").pop(), url: URL.createObjectURL(new Blob([await r.arrayBuffer()], { type: "application/pdf" })) };
   },
   async companies() { return companies ||= await unzip("manual.json.gz"); },
+  filed, h1bPeriod: () => info.h1b || "",
   checked: (name) => state.co[name],
   async check(name, on) { await saveState((s) => { if (on) s.co[name] = today(); else delete s.co[name]; }); },
 };

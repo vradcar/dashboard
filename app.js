@@ -45,7 +45,7 @@ async function loadCounts() {
 
 // ---- filters: kept in this browser, so the page opens the way you left it
 const LEVELS = { entry: "Entry", mid: "Mid", senior: "Senior" };
-const PICKS = ["fit", "sort", "place", "pay", "years", "days", "ats"], CHECKS = ["nopay", "newco", "once", "orremote"], CHIPS = ["role", "level"];
+const PICKS = ["fit", "sort", "place", "pay", "years", "days", "ats", "h1b"], CHECKS = ["nopay", "newco", "once", "orremote"], CHIPS = ["role", "level"];
 const START = { sort: "newest", nopay: true };
 function chips(id, items) {
   $(id).append(...items.map(([v, t]) => { const b = el("button", { type: "button", textContent: t, value: v, ariaPressed: "false",
@@ -61,7 +61,7 @@ function setFilters(f) {
   for (const k of CHIPS) for (const b of $(k).querySelectorAll("button")) b.ariaPressed = String((f[k] || "").split(",").includes(b.value));
 }
 function showCount() {      // how many filters inside the panel are on, so none is forgotten while it is closed
-  const f = readFilters(), n = ["place", "pay", "years", "days", "ats", "newco", "once", "role", "level"].filter((k) => f[k]).length;
+  const f = readFilters(), n = ["place", "pay", "years", "days", "ats", "h1b", "newco", "once", "role", "level"].filter((k) => f[k]).length;
   $("more").textContent = !$("panel").hidden ? "Done" : n ? `Filters (${n})` : "Filters";
   $("clear").hidden = !(n || f.q || f.fit);
 }
@@ -94,7 +94,7 @@ function drawList(size = 100) {
       el("div", { className: "t", textContent: j.title }),
       el("div", { textContent: j.company }),
       el("div", { className: "sub", textContent: [j.location, ago(j.posted), j.score != null ? `fit ${Math.round(j.score * 100)}%` : ""].filter(Boolean).join(" · ") }),
-      el("div", { className: "sub", textContent: [SITES[j.ats] || j.ats, long.has(j.ats) ? "longer form" : "quick form", pay(j), j.years ? `${j.years}+ years` : ""].filter(Boolean).join(" · ") }),
+      el("div", { className: "sub", textContent: [SITES[j.ats] || j.ats, long.has(j.ats) ? "longer form" : "quick form", pay(j), j.years ? `${j.years}+ years` : "", j.nospon ? "no sponsorship" : j.h1b ? "files H-1B" : ""].filter(Boolean).join(" · ") }),
       s ? el("div", { className: "tag " + s[1], textContent: s[0] }) : "",
       j.warn ? el("div", { className: "tag bad", textContent: j.warn }) : "");
   }));
@@ -170,6 +170,7 @@ function drawJob(keepFocus = false) {
     el("h1", { textContent: j.title }),
     el("div", {}, j.company),
     el("div", { className: "sub", textContent: [j.location, j.salary || pay(j), j.years ? `asks for ${j.years}+ years` : "", `posted ${ago(j.posted)}`, SITES[j.ats], ROLES[j.role]].filter(Boolean).join(" · ") }),
+    j.h1b || j.nospon ? el("p", { className: "sub" }, el("b", { textContent: "Sponsorship: " }), [j.nospon ? "this posting says it doesn't sponsor" : "", h1bText(j) && `${h1bText(j)}, ${api.h1bPeriod()}`].filter(Boolean).join(". ") + ".") : "",
     j.score != null ? el("p", { className: "sub" }, el("b", { textContent: `Fit ${Math.round(j.score * 100)}%. ` }), j.score_note || "") : "",
     j.warn ? el("p", { className: "bad", textContent: `This posting ${j.warn}.` }) : "",
     j.others?.length ? el("p", { className: "bad", textContent: `You already applied here: ${j.others.map((o) => o.title).join(", ")}` }) : "",
@@ -261,20 +262,21 @@ async function show() {
   $("filters").hidden = co; document.querySelector("main").hidden = co; $("cofilters").hidden = !co; $("companies").hidden = !co;
   if (co) { document.body.classList.remove("open"); try { drawCompanies(await api.companies()); } catch (e) { toast(e.message); } } else loadList(true);
 }
+const h1bText = (x) => x.h1b ? `${x.h1b[0].toLocaleString()} H-1B filing${x.h1b[0] === 1 ? "" : "s"}, ${x.h1b[1].toLocaleString()} in your fields` : "";
 let shown = 200;
 function drawCompanies(rows) {
   if ($("cohow").length === 1) $("cohow").append(...Object.entries(HOW).map(([v, t]) => el("option", { value: v, textContent: `${t} (${rows.filter((r) => r.how === v).length})` })));
   const q = $("coq").value.trim().toLowerCase(), how = $("cohow").value, week = new Date(Date.now() - 6 * 864e5).toLocaleDateString("en-CA");
-  const list = rows.filter((r) => (!q || r.name.toLowerCase().includes(q)) && (!how || r.how === how) && (!$("coroles").checked || r.roles)
+  const list = rows.filter((r) => (!q || r.name.toLowerCase().includes(q)) && (!how || r.how === how) && (!$("coroles").checked || r.roles) && (!$("coh1b").value || api.filed(r, $("coh1b").value))
     && !($("codone").checked && api.checked(r.name) >= week));
   const link = (r, url, text, main) => el("a", { className: "btn" + (main ? " main" : ""), href: safe(url), target: "_blank", rel: "noopener noreferrer", textContent: text + " ↗" });
   $("companies").replaceChildren(
-    el("p", { className: "sub" }, `${list.length.toLocaleString()} companies whose jobs can't be searched for you, most openings in your fields first. Their forms usually take longer. Tailor from the extension on the posting.`),
+    el("p", { className: "sub" }, `${list.length.toLocaleString()} companies whose jobs can't be searched for you, most openings in your fields first. Their forms usually take longer. Tailor from the extension on the posting.${api.h1bPeriod() ? ` H-1B filings: US Department of Labor, ${api.h1bPeriod()}.` : ""}`),
     ...list.slice(0, shown).map((r) => {
       const done = api.checked(r.name);
       return el("div", { className: "co" },
         el("div", {}, el("div", { className: "t", textContent: r.name }), el("div", { className: "sub", textContent: HOW[r.how] })),
-        el("div", { className: "sub", textContent: `${r.roles ? `${r.roles} opening${r.roles === 1 ? "" : "s"} in your fields this year` : "none in your fields this year"}, last posted ${ago(r.last)}` }),
+        el("div", { className: "sub", textContent: `${r.roles ? `${r.roles} opening${r.roles === 1 ? "" : "s"} in your fields this year` : "none in your fields this year"}, last posted ${ago(r.last)}${r.h1b ? ". " + h1bText(r) : ""}` }),
         el("div", { className: "row" }, r.search ? link(r, r.search, "Data jobs", true) : "",
           link(r, r.page, /google\.com\/search/.test(r.page) ? "Find career page" : "Career page", !r.search),
           el("button", { textContent: done ? `Checked ${ago(done)}` : "Mark checked", ariaPressed: String(!!done), onclick: async (e) => {
@@ -285,7 +287,7 @@ function drawCompanies(rows) {
     }),
     list.length > shown ? el("p", {}, el("button", { textContent: "Show more", onclick: () => { shown += 200; drawCompanies(rows); } })) : "");
 }
-for (const k of ["coq", "cohow", "coroles", "codone"]) $(k).oninput = async () => { shown = 200; drawCompanies(await api.companies()); };
+for (const k of ["coq", "cohow", "coh1b", "coroles", "codone"]) $(k).oninput = async () => { shown = 200; drawCompanies(await api.companies()); };
 
 // ---- start: ask for the token once per browser
 async function start() {
