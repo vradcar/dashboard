@@ -169,7 +169,7 @@ function drawJob(keepFocus = false) {
     el("button", { id: "back", textContent: "← All jobs", onclick: () => document.body.classList.remove("open") }),
     el("h1", { textContent: j.title }),
     el("div", {}, j.company),
-    el("div", { className: "sub", textContent: [j.location, j.salary || pay(j), j.years ? `asks for ${j.years}+ years` : "", `posted ${ago(j.posted)}`, SITES[j.ats], ROLES[j.role]].filter(Boolean).join(" · ") }),
+    el("div", { className: "sub", textContent: [j.location, j.salary || pay(j), j.years ? `asks for ${j.years}+ years` : "", j.gone ? "no longer open" : `posted ${ago(j.posted)}`, SITES[j.ats], ROLES[j.role]].filter(Boolean).join(" · ") }),
     j.h1b || j.nospon ? el("p", { className: "sub" }, el("b", { textContent: "Sponsorship: " }), [j.nospon ? "this posting says it doesn't sponsor" : "", h1bText(j) && `${h1bText(j)}, ${api.h1bPeriod()}`].filter(Boolean).join(". ") + ".") : "",
     j.score != null ? el("p", { className: "sub" }, el("b", { textContent: `Fit ${Math.round(j.score * 100)}%. ` }), j.score_note || "") : "",
     j.warn ? el("p", { className: "bad", textContent: `This posting ${j.warn}.` }) : "",

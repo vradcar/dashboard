@@ -134,7 +134,7 @@ const filed = (x, kind) => !!x.h1b && (kind !== "ours" || x.h1b[1] > 0);       /
 const pct = (j) => (j.score == null ? null : Math.round(j.score * 100));
 const SORT = {
   newest: (a, b) => (b.posted || "").localeCompare(a.posted || ""), oldest: (a, b) => (a.posted || "9").localeCompare(b.posted || "9"),
-  score: (a, b) => (b.score ?? -1) - (a.score ?? -1) || SORT.newest(a, b), pay: (a, b) => (b.pay_max || 0) - (a.pay_max || 0) || SORT.score(a, b),
+  score: (a, b) => (b.score ?? -1) - (a.score ?? -1) || (b.guess || 0) - (a.guess || 0) || SORT.newest(a, b), pay: (a, b) => (b.pay_max || 0) - (a.pay_max || 0) || SORT.score(a, b),
   company: (a, b) => a.company.localeCompare(b.company) || SORT.newest(a, b) };
 function wanted(f, tab) {
   const words = [...(f.q || "").matchAll(/(-?)(?:"([^"]+)"|(\S+))/g)].map((m) => [m[1], (m[2] || m[3]).toLowerCase()]).filter((w) => w[1].replace(/["-]/g, ""));
@@ -181,7 +181,7 @@ const api = {
   list(tab, page, f) { const l = wanted(f, tab); return { total: l.length, size: PAGE, jobs: l.slice(page * PAGE, (page + 1) * PAGE).map(row) }; },
   async job(id) {
     const j = byId.get(id);
-    const n = (parseInt(id, 16) % 32).toString().padStart(2, "0");
+    const n = j.t || (parseInt(id, 16) % 32).toString().padStart(2, "0");
     const [t] = await Promise.all([LISTED.includes(j.ats) ? {} : texts[n] ||= unzip(`texts/${n}.json.gz`).catch((e) => { delete texts[n]; throw e; }),
       j.issue && !j.looked ? lookUp(j) : null]);
     j.description = t[id] || "";
