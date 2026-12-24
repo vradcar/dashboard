@@ -93,7 +93,7 @@ function drawList(size = 100) {
     return el("li", { className: cur?.id === j.id ? "on" : "", onclick: () => open(j.id) },
       el("div", { className: "t", textContent: j.title }),
       el("div", { textContent: j.company }),
-      el("div", { className: "sub", textContent: [j.location, ago(j.posted), j.score != null ? `fit ${Math.round(j.score * 100)}%` : ""].filter(Boolean).join(" · ") }),
+      el("div", { className: "sub", textContent: [j.location, ago(j.posted), j.score != null ? `fit ${Math.round(j.score * 100)}%` : "no fit score"].filter(Boolean).join(" · ") }),
       el("div", { className: "sub", textContent: [SITES[j.ats] || j.ats, long.has(j.ats) ? "longer form" : "quick form", pay(j), j.years ? `${j.years}+ years` : "", j.nospon ? "no sponsorship" : j.h1b ? "files H-1B" : ""].filter(Boolean).join(" · ") }),
       s ? el("div", { className: "tag " + s[1], textContent: s[0] }) : "",
       j.warn ? el("div", { className: "tag bad", textContent: j.warn }) : "");
@@ -188,7 +188,7 @@ function drawJob(keepFocus = false) {
           : j.mark !== "applied" ? el("button", { textContent: "Skip", onclick: setMark("hidden", "Skipped") }) : ""))),
     j.loading ? el("p", { className: "muted", textContent: "Loading the description…" })
       : j.description ? el("div", { id: "text", textContent: j.description })
-      : unread(j) ? el("p", { className: "muted", textContent: "Read the description on the posting." })
+      : unread(j) ? el("p", { className: "muted", textContent: "No fit score: this site doesn't let the search read the description. Read it on the posting." })
       : el("p", { className: "bad", textContent: "The description couldn't be loaded, so this job may be closed. Open the posting to check." }));
   if (typing) { const t = $("job").querySelector("textarea"); t?.focus(); t?.setSelectionRange(pos, pos); }
 }
