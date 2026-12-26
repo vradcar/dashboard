@@ -45,7 +45,7 @@ async function loadCounts() {
 
 // ---- filters: kept in this browser, so the page opens the way you left it
 const LEVELS = { entry: "Entry", mid: "Mid", senior: "Senior" };
-const PICKS = ["fit", "sort", "place", "pay", "years", "days", "ats", "h1b"], CHECKS = ["nopay", "newco", "once", "orremote"], CHIPS = ["role", "level"];
+const PICKS = ["fit", "sort", "place", "pay", "years", "days", "ats", "h1b", "spon"], CHECKS = ["nopay", "newco", "once", "orremote"], CHIPS = ["role", "level"];
 const START = { sort: "newest", nopay: true };
 function chips(id, items) {
   $(id).append(...items.map(([v, t]) => { const b = el("button", { type: "button", textContent: t, value: v, ariaPressed: "false",
@@ -61,7 +61,7 @@ function setFilters(f) {
   for (const k of CHIPS) for (const b of $(k).querySelectorAll("button")) b.ariaPressed = String((f[k] || "").split(",").includes(b.value));
 }
 function showCount() {      // how many filters inside the panel are on, so none is forgotten while it is closed
-  const f = readFilters(), n = ["place", "pay", "years", "days", "ats", "h1b", "newco", "once", "role", "level"].filter((k) => f[k]).length;
+  const f = readFilters(), n = ["place", "pay", "years", "days", "ats", "h1b", "spon", "newco", "once", "role", "level"].filter((k) => f[k]).length;
   $("more").textContent = !$("panel").hidden ? "Done" : n ? `Filters (${n})` : "Filters";
   $("clear").hidden = !(n || f.q || f.fit);
 }

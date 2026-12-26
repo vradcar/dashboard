@@ -153,7 +153,8 @@ function wanted(f, tab) {
     if (f.place === "remote" ? !isRemote(j) : f.place && !((j.states || []).includes(f.place) || (f.orremote && isRemote(j)))) return false;
     if (f.pay && !(j.pay_max ? j.pay_max >= f.pay * 1000 : f.nopay)) return false;
     if (f.years && (j.years || 0) > +f.years) return false;
-    if (f.h1b && (j.nospon || !filed(j, f.h1b))) return false;
+    if (f.spon && !!j.nospon !== (f.spon === "only")) return false;
+    if (f.h1b && ((j.nospon && f.spon !== "only") || !filed(j, f.h1b))) return false;
     return !(applied && applied.has(j.company.toLowerCase()));
   }).sort(SORT[f.sort] || SORT.newest);
   if (["tailored", "applied"].includes(tab) && (f.sort || "newest") === "newest") list.sort((a, b) => (b.issue || 0) - (a.issue || 0));
