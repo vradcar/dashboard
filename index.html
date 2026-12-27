@@ -52,10 +52,19 @@
 </div>
 <div id="cofilters" hidden>
   <input id="coq" type="search" placeholder="Search companies" aria-label="Search companies">
-  <select id="cohow" aria-label="Career site"><option value="">Any career site</option></select>
-  <select id="coh1b" aria-label="H-1B"><option value="">H-1B: any company</option><option value="filed">Filed for H-1B in 2026</option><option value="ours">Filed for H-1B in my fields</option></select>
-  <label><input type="checkbox" id="coroles" checked> Only with recent openings in my fields</label>
-  <label><input type="checkbox" id="codone" checked> Hide checked in the last week</label>
+  <select id="conew" aria-label="Open jobs"><option value="1">Posted since yesterday</option><option value="3">Posted in the last 3 days</option><option value="7">Posted in the last week</option><option value="30">Posted in the last month</option><option value="90">Any open job in my fields</option><option value="">All companies</option></select>
+  <select id="cosort" aria-label="Sort"><option value="newest">Newest job first</option><option value="open">Most open jobs first</option><option value="year">Most jobs this year first</option><option value="h1b">Most H-1B filings first</option><option value="name">Company A-Z</option></select>
+  <button id="comore" aria-expanded="false" aria-controls="copanel">Filters</button>
+  <button id="coclear" hidden>Clear</button>
+  <div id="copanel" hidden>
+    <label>Field <select id="corole"><option value="">All my fields</option></select></label>
+    <label>Place <select id="coplace"><option value="">Anywhere in the US</option><option value="remote">Remote</option></select></label>
+    <label>Career site <select id="cohow"><option value="">Any</option></select></label>
+    <label>H-1B <select id="coh1b"><option value="">Any company</option><option value="filed">Filed for H-1B in 2026</option><option value="ours">Filed for H-1B in my fields</option></select></label>
+    <label>Checked companies <select id="codone"><option value="new">Hide until they post something new</option><option value="week">Hide for a week</option><option value="">Show</option></select></label>
+    <label><input type="checkbox" id="cofav"> Only companies I follow</label>
+    <label><input type="checkbox" id="codef"> Hide defense companies (most jobs need US citizenship)</label>
+  </div>
 </div>
 <main><div id="list"></div><div id="job" tabindex="-1"></div></main>
 <section id="companies" hidden></section>

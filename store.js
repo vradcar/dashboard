@@ -7,7 +7,7 @@
 const CFG = "dashboard.cfg", DATA = "job-data", STATE = "dashboard-state";
 const LISTED = ["icims", "tesla", "meta", "microsoft", "company"];
 let cfg = null; try { cfg = JSON.parse(localStorage.getItem(CFG)); } catch (_) { /* first visit */ }
-let info = {}, all = [], byId = new Map(), companies = null, state = { marks: {}, co: {} }, stateIssue = 0;
+let info = {}, all = [], byId = new Map(), companies = null, state = { marks: {}, co: {}, fav: {} }, stateIssue = 0;
 const texts = {};
 
 class NeedsToken extends Error {}
@@ -60,7 +60,7 @@ async function loadState() {
 function readState(body) {
   const m = /```json\s*(\{[\s\S]*?\})\s*```/.exec(body || "");
   let s = {}; if (m) s = JSON.parse(m[1]);         // broken text must stop us here, not be overwritten with nothing
-  return { marks: s.marks || {}, co: s.co || {} };
+  return { marks: s.marks || {}, co: s.co || {}, fav: s.fav || {} };
 }
 // One change at a time: read what is on GitHub now, change it, write it back (another device may have written since)
 let saving = Promise.resolve();
@@ -232,4 +232,6 @@ const api = {
   filed, h1bPeriod: () => info.h1b || "",
   checked: (name) => state.co[name],
   async check(name, on) { await saveState((s) => { if (on) s.co[name] = today(); else delete s.co[name]; }); },
+  followed: (name) => !!state.fav[name],
+  async follow(name, on) { await saveState((s) => { if (on) s.fav[name] = 1; else delete s.fav[name]; }); },
 };

@@ -40,6 +40,8 @@ async function loadCounts() {
       ...c.sites.filter((x) => x.long === (v === "long")).map((x) => el("option", { value: x.ats, textContent: SITES[x.ats] || x.ats }))));
   if ($("place").length === 2) $("place").append(el("optgroup", { label: "One state" }, ...Object.entries(STATES).map(([n, k]) =>
     el("option", { value: k, textContent: n }))));
+  if ($("coplace").length === 2) $("coplace").append(...Object.entries(STATES).map(([n, k]) => el("option", { value: k, textContent: n })));
+  if ($("corole").length === 1) $("corole").append(...c.roles.map((r) => el("option", { value: r, textContent: ROLES[r] || r })));
   if (!$("role").querySelector("button")) { chips("role", c.roles.map((r) => [r, ROLES[r] || r])); chips("level", Object.entries(LEVELS)); }
 }
 
@@ -263,31 +265,73 @@ async function show() {
   if (co) { document.body.classList.remove("open"); try { drawCompanies(await api.companies()); } catch (e) { toast(e.message); } } else loadList(true);
 }
 const h1bText = (x) => x.h1b ? `${x.h1b[0].toLocaleString()} H-1B filing${x.h1b[0] === 1 ? "" : "s"}, ${x.h1b[1].toLocaleString()} in your fields` : "";
-let shown = 200;
+let shown = 100;
+const unfolded = new Set();      // companies whose whole list of jobs is open
+const CO = ["conew", "cosort", "corole", "coplace", "cohow", "coh1b", "codone"], COCHECK = ["cofav", "codef"];
+const COSTART = { conew: "30", cosort: "newest", codone: "new", codef: true };
+const coRead = () => Object.fromEntries([...CO.map((k) => [k, $(k).value]), ...COCHECK.map((k) => [k, $(k).checked])]);
+function coSet(f) {
+  for (const k of CO) { $(k).value = f[k] ?? COSTART[k] ?? ""; if ($(k).selectedIndex < 0) $(k).value = COSTART[k] ?? ""; }
+  for (const k of COCHECK) $(k).checked = f[k] ?? !!COSTART[k];
+}
+function coCount() {
+  const f = coRead(), n = ["corole", "coplace", "cohow", "coh1b", "cofav"].filter((k) => f[k]).length + (f.codone !== COSTART.codone) + (f.codef !== COSTART.codef);
+  $("comore").textContent = !$("copanel").hidden ? "Done" : n ? `Filters (${n})` : "Filters";
+  $("coclear").hidden = !(n || $("coq").value || f.conew !== COSTART.conew);
+}
+const remote = (o) => /remote/i.test(o.p || "") || /\bremote\b/i.test(o.t);
+const day = (n) => new Date(Date.now() - n * 864e5).toLocaleDateString("en-CA");
+const COSORT = { newest: (a, b) => (b.jobs[0]?.d || "").localeCompare(a.jobs[0]?.d || "") || COSORT.open(a, b), open: (a, b) => b.jobs.length - a.jobs.length || COSORT.year(a, b),
+  year: (a, b) => b.r.roles - a.r.roles || COSORT.name(a, b), h1b: (a, b) => (b.r.h1b?.[1] || 0) - (a.r.h1b?.[1] || 0) || COSORT.year(a, b), name: (a, b) => a.r.name.localeCompare(b.r.name) };
+function pickCompanies(rows, f, q) {
+  return rows.map((r) => {
+    const done = api.checked(r.name), jobs = (r.open || []).filter((o) => (!f.conew || o.d >= day(+f.conew)) && (!f.corole || o.f === f.corole)
+      && (!f.coplace || (f.coplace === "remote" ? remote(o) : (o.s || []).includes(f.coplace))));
+    return { r, done, jobs };
+  }).filter(({ r, done, jobs }) => (!q || r.name.toLowerCase().includes(q) || jobs.some((o) => o.t.toLowerCase().includes(q)))
+    && (jobs.length || !(f.conew || f.corole || f.coplace)) && (!f.cohow || r.how === f.cohow) && (!f.coh1b || api.filed(r, f.coh1b))
+    && (!f.cofav || api.followed(r.name)) && !(f.codef && r.defense)
+    && !(done && (f.codone === "week" ? done >= day(6) : f.codone === "new" && !jobs.some((o) => o.d > done)))
+  ).sort(COSORT[f.cosort] || COSORT.newest);
+}
+// the site's own search opens for the field picked above
+const WORDS = { fde: "forward deployed", "data-engineering": "data engineer", "data-science": "data scientist", "ai-ml": "machine learning", analytics: "analyst",
+  software: "software engineer", platform: "devops", solutions: "solutions", product: "product manager" };
+const siteSearch = (url, role) => role ? url.replace(/([?&](?:q|query|keyword|searchKeyword)=)[^&]*/, (_, k) => k + encodeURIComponent(WORDS[role] || "data")) : url;
 function drawCompanies(rows) {
   if ($("cohow").length === 1) $("cohow").append(...Object.entries(HOW).map(([v, t]) => el("option", { value: v, textContent: `${t} (${rows.filter((r) => r.how === v).length})` })));
-  const q = $("coq").value.trim().toLowerCase(), how = $("cohow").value, week = new Date(Date.now() - 6 * 864e5).toLocaleDateString("en-CA");
-  const list = rows.filter((r) => (!q || r.name.toLowerCase().includes(q)) && (!how || r.how === how) && (!$("coroles").checked || r.roles) && (!$("coh1b").value || api.filed(r, $("coh1b").value))
-    && !($("codone").checked && api.checked(r.name) >= week));
-  const link = (r, url, text, main) => el("a", { className: "btn" + (main ? " main" : ""), href: safe(url), target: "_blank", rel: "noopener noreferrer", textContent: text + " ↗" });
+  const f = coRead(), list = pickCompanies(rows, f, $("coq").value.trim().toLowerCase());
+  coCount();
+  const link = (url, text, main) => el("a", { className: "btn" + (main ? " main" : ""), href: safe(url), target: "_blank", rel: "noopener noreferrer", textContent: text + " ↗" });
+  const act = (b, run) => { b.onclick = async () => { b.disabled = true; try { await run(); } catch (err) { toast(err.message); } drawCompanies(rows); }; return b; };
   $("companies").replaceChildren(
-    el("p", { className: "sub" }, `${list.length.toLocaleString()} companies whose jobs can't be searched for you, most openings in your fields first. Their forms usually take longer. Tailor from the extension on the posting.${api.h1bPeriod() ? ` H-1B filings: US Department of Labor, ${api.h1bPeriod()}.` : ""}`),
-    ...list.slice(0, shown).map((r) => {
-      const done = api.checked(r.name);
+    el("p", { className: "sub" }, `${list.length.toLocaleString()} ${list.length === 1 ? "company" : "companies"}${list.some((x) => x.jobs.length) ? `, ${list.reduce((n, x) => n + x.jobs.length, 0).toLocaleString()} open jobs` : ""}. The search can't read these sites, so jobs come from a public list that leans entry-level; a company can have more on its own page. Open a job and tailor from the extension there.${api.h1bPeriod() ? ` H-1B filings: US Department of Labor, ${api.h1bPeriod()}.` : ""}`),
+    ...list.slice(0, shown).map(({ r, done, jobs }) => {
+      const all = unfolded.has(r.name), fav = api.followed(r.name);
       return el("div", { className: "co" },
-        el("div", {}, el("div", { className: "t", textContent: r.name }), el("div", { className: "sub", textContent: HOW[r.how] })),
-        el("div", { className: "sub", textContent: `${r.roles ? `${r.roles} opening${r.roles === 1 ? "" : "s"} in your fields this year` : "none in your fields this year"}, last posted ${ago(r.last)}${r.h1b ? ". " + h1bText(r) : ""}` }),
-        el("div", { className: "row" }, r.search ? link(r, r.search, "Data jobs", true) : "",
-          link(r, r.page, /google\.com\/search/.test(r.page) ? "Find career page" : "Career page", !r.search),
-          el("button", { textContent: done ? `Checked ${ago(done)}` : "Mark checked", ariaPressed: String(!!done), onclick: async (e) => {
-            const b = e.currentTarget; b.disabled = true;
-            try { await api.check(r.name, !done); } catch (err) { toast(err.message); }
-            drawCompanies(rows);
-          } })));
+        el("div", {}, el("div", { className: "t" }, act(el("button", { className: "star", textContent: fav ? "★" : "☆", title: fav ? "Stop following" : "Follow", ariaLabel: `Follow ${r.name}`, ariaPressed: String(fav) }), () => api.follow(r.name, !fav)), r.name),
+          el("div", { className: "sub", textContent: HOW[r.how] })),
+        el("div", { className: "sub", textContent: `${r.roles ? `${r.roles} job${r.roles === 1 ? "" : "s"} in your fields this year` : "none in your fields this year"}${r.h1b ? ". " + h1bText(r) : ""}` }),
+        el("div", { className: "row" }, r.search ? link(siteSearch(r.search, f.corole), f.corole ? "Search its site" : "Data jobs", !jobs.length) : "",
+          link(r.page, /google\.com\/search/.test(r.page) ? "Find career page" : "Career page", !r.search && !jobs.length),
+          act(el("button", { textContent: done ? `Checked ${ago(done)}` : "Mark checked", ariaPressed: String(!!done) }), () => api.check(r.name, !done))),
+        jobs.length ? el("ul", {}, ...jobs.slice(0, all ? jobs.length : 3).map((o) => el("li", {},
+          el("a", { href: safe(o.u), target: "_blank", rel: "noopener noreferrer", textContent: o.t }),
+          el("span", { className: "sub", textContent: ` · ${[o.p.length > 60 ? o.p.slice(0, 57) + "…" : o.p, ago(o.d)].filter(Boolean).join(" · ")}` }),
+          done && o.d > done ? el("span", { className: "tag good", textContent: " new since you checked" }) : "")),
+          jobs.length > 3 ? el("li", {}, el("button", { className: "tag", textContent: all ? "Show fewer" : `${jobs.length - 3} more`, onclick: () => { if (all) unfolded.delete(r.name); else unfolded.add(r.name); drawCompanies(rows); } })) : "") : "");
     }),
-    list.length > shown ? el("p", {}, el("button", { textContent: "Show more", onclick: () => { shown += 200; drawCompanies(rows); } })) : "");
+    list.length > shown ? el("p", {}, el("button", { textContent: "Show more", onclick: () => { shown += 100; drawCompanies(rows); } })) : "",
+    list.length ? "" : el("p", { className: "muted", textContent: f.cofav ? "No followed company matches. Tap the star next to a company to follow it, or widen the filters." : "No company matches. Try a longer time or fewer filters." }));
 }
-for (const k of ["coq", "cohow", "coh1b", "coroles", "codone"]) $(k).oninput = async () => { shown = 200; drawCompanies(await api.companies()); };
+async function coChanged() {
+  shown = 100; $("companies").scrollTop = 0;
+  try { localStorage.setItem("dashboard.companies", JSON.stringify(coRead())); } catch (_) { /* private window */ }
+  drawCompanies(await api.companies());
+}
+for (const k of ["coq", ...CO, ...COCHECK]) $(k).oninput = coChanged;
+$("comore").onclick = () => { $("copanel").hidden = !$("copanel").hidden; $("comore").ariaExpanded = String(!$("copanel").hidden); coCount(); };
+$("coclear").onclick = () => { $("coq").value = ""; coSet({ cosort: $("cosort").value }); coChanged(); };
 
 // ---- start: ask for the token once per browser
 async function start() {
@@ -299,6 +343,7 @@ async function start() {
   $("setup").hidden = true; $("app").hidden = false; $("toast").textContent = "";
   loadCounts();
   try { setFilters(JSON.parse(localStorage.getItem("dashboard.filters")) || {}); } catch (_) { setFilters({}); }
+  try { coSet(JSON.parse(localStorage.getItem("dashboard.companies")) || {}); } catch (_) { coSet({}); }
   showCount(); show();
 }
 $("setup").onsubmit = (e) => {
