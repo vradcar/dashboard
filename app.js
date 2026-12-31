@@ -4,7 +4,7 @@ const TABS = { review: "To review", saved: "Saved", tailored: "Resume made", app
 const ROLES = { fde: "Forward deployed", "data-engineering": "Data engineering", "data-science": "Data science", "ai-ml": "AI / ML",
   analytics: "Analytics", software: "Software", platform: "DevOps / platform", solutions: "Solutions", product: "Product / program" };
 const SITES = { greenhouse: "Greenhouse", ashby: "Ashby", lever: "Lever", bamboohr: "BambooHR", workday: "Workday", oracle: "Oracle",
-  smartrecruiters: "SmartRecruiters", workable: "Workable", rippling: "Rippling", recruitee: "Recruitee", amazon: "Amazon", google: "Google", apple: "Apple",
+  smartrecruiters: "SmartRecruiters", workable: "Workable", rippling: "Rippling", recruitee: "Recruitee", paylocity: "Paylocity", amazon: "Amazon", google: "Google", apple: "Apple",
   icims: "iCIMS", tesla: "Tesla", meta: "Meta", microsoft: "Microsoft", company: "Company's own site" };
 // store.js LISTED: title and link only (public GitHub list)
 const STATES = Object.fromEntries("Alabama AL,Alaska AK,Arizona AZ,Arkansas AR,California CA,Colorado CO,Connecticut CT,Delaware DE,District of Columbia DC,Florida FL,Georgia GA,Hawaii HI,Idaho ID,Illinois IL,Indiana IN,Iowa IA,Kansas KS,Kentucky KY,Louisiana LA,Maine ME,Maryland MD,Massachusetts MA,Michigan MI,Minnesota MN,Mississippi MS,Missouri MO,Montana MT,Nebraska NE,Nevada NV,New Hampshire NH,New Jersey NJ,New Mexico NM,New York NY,North Carolina NC,North Dakota ND,Ohio OH,Oklahoma OK,Oregon OR,Pennsylvania PA,Rhode Island RI,South Carolina SC,South Dakota SD,Tennessee TN,Texas TX,Utah UT,Vermont VT,Virginia VA,Washington WA,West Virginia WV,Wisconsin WI,Wyoming WY".split(",").map((x) => [x.slice(0, -3), x.slice(-2)]));
@@ -289,7 +289,7 @@ function pickCompanies(rows, f, q) {
       && (!f.coplace || (f.coplace === "remote" ? remote(o) : (o.s || []).includes(f.coplace))));
     return { r, done, jobs };
   }).filter(({ r, done, jobs }) => (!q || r.name.toLowerCase().includes(q) || jobs.some((o) => o.t.toLowerCase().includes(q)))
-    && (jobs.length || !(f.conew || f.corole || f.coplace)) && (!f.cohow || r.how === f.cohow) && (!f.coh1b || api.filed(r, f.coh1b))
+    && (jobs.length || (r.big && !f.coplace) || !(f.conew || f.corole || f.coplace)) && (!f.cohow || r.how === f.cohow) && (!f.coh1b || api.filed(r, f.coh1b))
     && (!f.cofav || api.followed(r.name)) && !(f.codef && r.defense)
     && !(done && (f.codone === "week" ? done >= day(6) : f.codone === "new" && !jobs.some((o) => o.d > done)))
   ).sort(COSORT[f.cosort] || COSORT.newest);
@@ -311,7 +311,7 @@ function drawCompanies(rows) {
       return el("div", { className: "co" },
         el("div", {}, el("div", { className: "t" }, act(el("button", { className: "star", textContent: fav ? "★" : "☆", title: fav ? "Stop following" : "Follow", ariaLabel: `Follow ${r.name}`, ariaPressed: String(fav) }), () => api.follow(r.name, !fav)), r.name),
           el("div", { className: "sub", textContent: HOW[r.how] })),
-        el("div", { className: "sub", textContent: `${r.roles ? `${r.roles} job${r.roles === 1 ? "" : "s"} in your fields this year` : "none in your fields this year"}${r.h1b ? ". " + h1bText(r) : ""}` }),
+        el("div", { className: "sub", textContent: `${r.roles ? `${r.roles} job${r.roles === 1 ? "" : "s"} in your fields this year` : r.big ? "large employer: its openings are only on its own site" : "none in your fields this year"}${r.h1b ? ". " + h1bText(r) : ""}` }),
         el("div", { className: "row" }, r.search ? link(siteSearch(r.search, f.corole), f.corole ? "Search its site" : "Data jobs", !jobs.length) : "",
           link(r.page, /google\.com\/search/.test(r.page) ? "Find career page" : "Career page", !r.search && !jobs.length),
           act(el("button", { textContent: done ? `Checked ${ago(done)}` : "Mark checked", ariaPressed: String(!!done) }), () => api.check(r.name, !done))),
